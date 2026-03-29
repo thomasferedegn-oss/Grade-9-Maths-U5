@@ -1,0 +1,395 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  Timer, 
+  GraduationCap, 
+  User, 
+  IdCard, 
+  CheckCircle2, 
+  XCircle, 
+  Printer, 
+  Mail, 
+  ChevronRight,
+  AlertCircle,
+  Trophy,
+  Sparkles
+} from 'lucide-react';
+
+const QUESTIONS = [
+  { id: 0, type: 'mcq', q: "What is the side opposite to the right angle in a right-angled triangle called?", options: ["Base", "Perpendicular side", "Hypotenuse", "Adjacent side"], correct: 2, exp: "The hypotenuse is the longest side and lies directly opposite the 90° angle." },
+  { id: 1, type: 'mcq', q: "What is the sum of the two interior angles other than the right angle in a right-angled triangle?", options: ["45°", "60°", "90°", "180°"], correct: 2, exp: "Total sum is 180°. 180° - 90° = 90° for the remaining two." },
+  { id: 2, type: 'mcq', q: "If one angle is 90° and the other two are equal to 45° each, what is the triangle called?", options: ["Equilateral", "Isosceles right-angled", "Scalene right-angled", "Obtuse"], correct: 1, exp: "Equal angles (45°) imply two equal sides, making it isosceles." },
+  { id: 3, type: 'mcq', q: "Which of the following sets of side lengths can form a valid right-angled triangle?", options: ["5, 6, 2", "1, 2, √3", "√2, √3, √5", "Both B and C"], correct: 3, exp: "Both B and C satisfy a² + b² = c²." },
+  { id: 4, type: 'mcq', q: "The word 'trigonometry' is derived from Greek words meaning:", options: ["Triangle measuring", "Angle measuring", "Three sides", "Circle measuring"], correct: 0, exp: "'Trigonon' (triangle) + 'metron' (measure)." },
+  { id: 5, type: 'mcq', q: "For an acute angle A, the ratio (side adjacent to angle A / hypotenuse) defines:", options: ["sin A", "cos A", "tan A", "sec A"], correct: 1, exp: "Cosine is Adjacent over Hypotenuse." },
+  { id: 6, type: 'mcq', q: "If sin A = 3/5 for an acute angle, what is the value of cos A?", options: ["4/5", "3/4", "5/3", "5/4"], correct: 0, exp: "Using sin² A + cos² A = 1, (3/5)² + (4/5)² = 1." },
+  { id: 7, type: 'mcq', q: "If tan A = 1/√2, what is the value of sin A?", options: ["1/√3", "√2/√3", "1/2", "1/√2"], correct: 0, exp: "Hypotenuse = √(1² + (√2)²) = √3. sin = 1/√3." },
+  { id: 8, type: 'mcq', q: "What is the exact value of tan 60°?", options: ["1/√3", "1", "√3", "Undefined"], correct: 2, exp: "From special triangles, tan 60° = √3." },
+  { id: 9, type: 'mcq', q: "Which of the following trigonometric values is undefined?", options: ["sin 90°", "cos 90°", "tan 90°", "tan 0°"], correct: 2, exp: "Tan 90° = 1/0, which is undefined." },
+  { id: 10, type: 'mcq', q: "As an acute angle A increases from 0° to 90°, what happens to the value of sin A?", options: ["Increases from 0 to 1", "Decreases from 1 to 0", "Increases from 0 to undefined", "Remains constant"], correct: 0, exp: "The sine function increases in the first quadrant." },
+  { id: 11, type: 'mcq', q: "As an acute angle A increases from 0° to 90°, what happens to the value of cos A?", options: ["Increases from 0 to 1", "Decreases from 1 to 0", "Increases from 0 to undefined", "Remains constant"], correct: 1, exp: "The cosine function decreases in the first quadrant." },
+  { id: 12, type: 'mcq', q: "What is the height of an equilateral triangle with a side length of 6 units?", options: ["3 units", "3√3 units", "6 units", "6√3 units"], correct: 1, exp: "h = s · sin(60°) = 6 · (√3/2) = 3√3." },
+  { id: 13, type: 'mcq', q: "If 0° < θ < 90° and tan θ = 1, which of the following is NOT true?", options: ["cos θ = √2/2", "cos θ = sin θ", "θ = 45°", "tan θ = sin θ"], correct: 3, exp: "At 45°, tan is 1 but sin is √2/2." },
+  { id: 14, type: 'mcq', q: "If sin θ = 2/3 for an acute angle θ, which of the following is correct?", options: ["cos θ = √5/3", "tan θ = 2/√5", "cos θ = 3/2", "tan θ = √5/2"], correct: 1, exp: "Opp=2, Hyp=3, Adj=√(3²-2²)=√5. Tan=2/√5." },
+  { id: 15, type: 'mcq', q: "Which of the following is NOT correct about a right-angled triangle?", options: ["Angle opposite hypotenuse is 90°", "Hypotenuse is longest side", "Isosceles right triangle has 2 equal sides", "cos θ can be greater than 1"], correct: 3, exp: "Cosine cannot exceed 1 as Adj <= Hyp." },
+  { id: 16, type: 'mcq', q: "What is the value of sin 45°?", options: ["1", "1/2", "1/√2", "√3/2"], correct: 2, exp: "Standard value for 45-45-90 triangles." },
+  { id: 17, type: 'mcq', q: "What is the value of cos 0°?", options: ["0", "1/2", "1", "Undefined"], correct: 2, exp: "At 0°, the adjacent side equals the hypotenuse." },
+  { id: 18, type: 'mcq', q: "The earliest known work on trigonometry was recorded in:", options: ["Greece and Rome", "Egypt and Babylon", "India and China", "Europe and Arabia"], correct: 1, exp: "Historical origin lies in Egypt and Mesopotamia." },
+  { id: 19, type: 'mcq', q: "In ΔABC right-angled at B, if A and C are acute angles, then sin A is equal to:", options: ["sin C", "cos C", "tan A", "cos A"], correct: 1, exp: "Cofunction identity: sin(A) = cos(90-A) = cos(C)." },
+  { id: 20, type: 'fib', q: "A right-angled triangle is a type of triangle that has one of its angles equal to ________ degrees.", correct: "90", exp: "Definition of a right triangle." },
+  { id: 21, type: 'fib', q: "The side opposite to the 90° angle in a right-angled triangle is called the ________.", correct: "hypotenuse", exp: "The hypotenuse is the side opposite the 90° angle." },
+  { id: 22, type: 'fib', q: "The sum of the two interior angles other than the right angle in a right-angled triangle is equal to ________ degrees.", correct: "90", exp: "They are complementary angles." },
+  { id: 23, type: 'fib', q: "If the sides adjacent to the 90° angle are equal in length, the triangle is called an ________ right-angled triangle.", correct: "isosceles", exp: "Equal legs make it isosceles." },
+  { id: 24, type: 'fib', q: "Trigonometry derived from Trigonon (triangle) and Metron (________).", correct: "measure", exp: "Metron means to measure." },
+  { id: 25, type: 'fib', q: "The ratio of the side opposite to angle A to the hypotenuse is the ________ of angle A.", correct: "sine", exp: "SOH part of SOH CAH TOA." },
+  { id: 26, type: 'fib', q: "The ratio of the side adjacent to angle A to the hypotenuse is the ________ of angle A.", correct: "cosine", exp: "CAH part of SOH CAH TOA." },
+  { id: 27, type: 'fib', q: "The ratio of the side opposite to angle A to the side adjacent to angle A is the ________ of angle A.", correct: "tangent", exp: "TOA part of SOH CAH TOA." },
+  { id: 28, type: 'fib', q: "Trigonometric ratios remain ________ as long as the angle remains the same.", correct: "unchanged", exp: "Ratios are scale-independent." },
+  { id: 29, type: 'fib', q: "The value of tan 90° is mathematically ________.", correct: "undefined", exp: "Division by zero occurs." },
+  { id: 30, type: 'fib', q: "As angle A increases from 0° to 90°, sin A increases from 0 to ________.", correct: "1", exp: "Max value of sin is 1 at 90°." },
+  { id: 31, type: 'fib', q: "As angle A increases from 0° to 90°, cos A decreases from 1 to ________.", correct: "0", exp: "Min value of cos is 0 at 90°." },
+  { id: 32, type: 'fib', q: "If b² + p² = h², then ∠B = ________ degrees.", correct: "90", exp: "Converse of Pythagorean theorem." },
+  { id: 33, type: 'fib', q: "The exact value of cos 60° is equal to the value of sin ________.", correct: "30", exp: "Complementary: 90 - 60 = 30." },
+  { id: 34, type: 'fib', q: "Early astronomers used trigonometry to find out the distances of the ________ and planets.", correct: "stars", exp: "Historical application in astronomy." },
+  { id: 35, type: 'tf', q: "The hypotenuse is always the longest side of a right-angled triangle.", correct: true, exp: "It is opposite the largest angle." },
+  { id: 36, type: 'tf', q: "For any acute angle A, the value of tan A is always less than 1.", correct: false, exp: "Tan 60° = 1.732 > 1." },
+  { id: 37, type: 'tf', q: "If b² + p² = h², the triangle is a right-angled triangle.", correct: true, exp: "Pythagorean Theorem holds." },
+  { id: 38, type: 'tf', q: "The value of trigonometric ratios depends on the size of the triangle.", correct: false, exp: "It depends only on the angle." },
+  { id: 39, type: 'tf', q: "In a right-angled triangle, the sum of the two interior acute angles is always 90°.", correct: true, exp: "Complementary property." },
+  { id: 40, type: 'tf', q: "sin 45° and cos 45° have the exact same value.", correct: true, exp: "Both are 1/√2." },
+  { id: 41, type: 'tf', q: "The numbers 3, 4, and 5 can form a right-angled triangle.", correct: true, exp: "3² + 4² = 5²." },
+  { id: 42, type: 'tf', q: "As the angle increases from 0° to 90°, the value of tan decreases.", correct: false, exp: "Tan increases from 0 to ∞." },
+  { id: 43, type: 'tf', q: "sin 90° has a value of 0.", correct: false, exp: "sin 90° = 1." },
+  { id: 44, type: 'tf', q: "cos 0° is equal to 1.", correct: true, exp: "Max projection at 0°." },
+  { id: 45, type: 'tf', q: "If sin θ = 1/3, then cos θ = 2√2/3.", correct: true, exp: "√(1 - (1/3)²) = √(8/9) = 2√2/3." },
+  { id: 46, type: 'tf', q: "The value of cos θ can sometimes be greater than 1.", correct: false, exp: "Adj side cannot be longer than Hyp." },
+  { id: 47, type: 'tf', q: "Early astronomers used trigonometry for planetary distances.", correct: true, exp: "Known historical fact." },
+  { id: 48, type: 'tf', q: "The perpendicular and base are the sides adjacent to the right angle.", correct: true, exp: "Legs of the triangle." },
+  { id: 49, type: 'tf', q: "The intersection of row/column in trig tables provides the value.", correct: true, exp: "Standard use of mathematical tables." }
+];
+
+export default function App() {
+  const [student, setStudent] = useState({ name: '', id: '' });
+  const [responses, setResponses] = useState({});
+  const [timeLeft, setTimeLeft] = useState(120 * 60); 
+  const [submitted, setSubmitted] = useState(false);
+  const [showError, setShowError] = useState(false);
+
+  // Score is calculated from responses
+  const currentScore = Object.values(responses).filter(r => r.correct).length;
+
+  const handleSubmit = useCallback((isTimeout = false) => {
+    if (submitted) return;
+    if (!isTimeout && (!student.name || !student.id)) {
+      setShowError(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setSubmitted(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [submitted, student]);
+
+  useEffect(() => {
+    if (submitted || timeLeft <= 0) {
+      if (timeLeft <= 0 && !submitted) handleSubmit(true);
+      return;
+    }
+    const timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+    return () => clearInterval(timer);
+  }, [timeLeft, submitted, handleSubmit]);
+
+  const handleAnswer = (qIndex, value) => {
+    if (submitted) return;
+    
+    // For FIB, we might want to wait for blur or Enter, 
+    // but for instant feedback experience, we'll check against correct answer.
+    const question = QUESTIONS[qIndex];
+    let isCorrect = false;
+    
+    if (question.type === 'mcq') {
+      isCorrect = parseInt(value) === question.correct;
+    } else if (question.type === 'tf') {
+      isCorrect = value === question.correct.toString();
+    } else if (question.type === 'fib') {
+      isCorrect = value.trim().toLowerCase() === question.correct.toLowerCase();
+    }
+    
+    setResponses(prev => ({ 
+      ...prev, 
+      [qIndex]: { 
+        value, 
+        correct: isCorrect,
+        showFeedback: true // Flag to show feedback immediately
+      } 
+    }));
+  };
+
+  const formatTime = (seconds) => {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    return `${h > 0 ? `${h}h ` : ''}${m}m ${s < 10 ? '0' : ''}${s}s`;
+  };
+
+  const getQuestionColor = (type) => {
+    switch(type) {
+      case 'mcq': return 'border-blue-400 bg-blue-50/30';
+      case 'tf': return 'border-purple-400 bg-purple-50/30';
+      case 'fib': return 'border-indigo-400 bg-indigo-50/30';
+      default: return 'border-slate-200';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 font-sans text-slate-900 pb-20">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 text-white shadow-2xl sticky top-0 z-50">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-4">
+            <div className="bg-white/20 p-2 rounded-2xl backdrop-blur-md shadow-inner">
+              <GraduationCap className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl md:text-2xl font-black tracking-tight drop-shadow-sm">Grade 9 Mathematics</h1>
+              <div className="flex items-center gap-2">
+                 <span className="bg-yellow-400 text-indigo-900 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-tighter">Unit 5</span>
+                 <p className="text-white/80 text-xs font-bold uppercase tracking-widest">Trigonometry Mastery</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl backdrop-blur-xl border transition-all duration-500 shadow-lg ${timeLeft < 300 ? 'bg-rose-500/90 border-white animate-pulse scale-105' : 'bg-white/10 border-white/20'}`}>
+              <Timer className={`w-5 h-5 ${timeLeft < 300 ? 'text-white' : 'text-yellow-300'}`} />
+              <span className="font-mono text-xl font-black tracking-tight">
+                {formatTime(timeLeft)}
+              </span>
+            </div>
+            <div className="bg-black/20 backdrop-blur-md px-5 py-2 rounded-2xl border border-white/10 flex items-center gap-3 shadow-inner">
+              <Sparkles className="w-4 h-4 text-yellow-300" />
+              <span className="text-2xl font-black">{currentScore} <span className="text-sm opacity-50 font-medium">/ 50</span></span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 pt-8">
+        {/* Results Dashboard (Shown on final submission) */}
+        {submitted && (
+          <section className="mb-10 bg-white p-8 md:p-12 rounded-[2.5rem] shadow-2xl border-b-8 border-indigo-600 relative overflow-hidden animate-in zoom-in duration-500">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-400 via-blue-500 to-purple-600" />
+            <div className="text-center relative z-10">
+              <div className="inline-flex p-4 bg-yellow-100 rounded-full mb-4 text-yellow-600">
+                <Trophy className="w-12 h-12" />
+              </div>
+              <h2 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">Assessment Completed</h2>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <div className="p-6 bg-blue-50 rounded-3xl border border-blue-100">
+                  <User className="w-6 h-6 text-blue-500 mx-auto mb-2" />
+                  <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Student</span>
+                  <p className="text-lg font-bold text-slate-800 mt-1 truncate">{student.name || "Anonymous"}</p>
+                </div>
+                <div className="p-6 bg-purple-50 rounded-3xl border border-purple-100">
+                  <IdCard className="w-6 h-6 text-purple-500 mx-auto mb-2" />
+                  <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest">ID Number</span>
+                  <p className="text-lg font-bold text-slate-800 mt-1">{student.id || "N/A"}</p>
+                </div>
+                <div className="p-6 bg-emerald-50 rounded-3xl border border-emerald-100">
+                  <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1 block">Final Grade</span>
+                  <p className="text-4xl font-black text-emerald-700 leading-none">{Math.round((currentScore/50)*100)}%</p>
+                  <p className="text-emerald-500 text-xs font-bold mt-2">{currentScore} Correct Hits</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap justify-center gap-4">
+                <button onClick={() => window.location.href=`mailto:mesayferedegn2@gmail.com?subject=Result&body=Score: ${currentScore}/50`} className="flex items-center gap-2 bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black shadow-xl shadow-indigo-200 hover:bg-indigo-700 transition-all active:scale-95">
+                  <Mail className="w-5 h-5" /> Report to Teacher
+                </button>
+                <button onClick={() => window.print()} className="flex items-center gap-2 bg-slate-100 text-slate-700 px-8 py-4 rounded-2xl font-black hover:bg-slate-200 transition-all">
+                  <Printer className="w-5 h-5" /> Print Results
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Identity Check */}
+        {!submitted && (
+          <section className={`bg-white p-8 rounded-[2rem] shadow-xl mb-12 border-l-8 transition-all ${showError ? 'border-rose-500' : 'border-indigo-500'}`}>
+            <h2 className="text-2xl font-black mb-8 flex items-center text-slate-800 gap-3">
+              <div className="bg-indigo-100 p-2 rounded-xl text-indigo-600">
+                <IdCard className="w-6 h-6" />
+              </div>
+              Identity Check
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="group">
+                <label className="block text-xs font-black text-indigo-400 uppercase tracking-widest mb-2">Full Name</label>
+                <input 
+                  type="text" 
+                  value={student.name}
+                  onChange={(e) => { setStudent(s => ({...s, name: e.target.value})); setShowError(false); }}
+                  className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-indigo-500 focus:bg-white outline-none transition-all font-bold text-lg" 
+                  placeholder="Enter your name..."
+                />
+              </div>
+              <div className="group">
+                <label className="block text-xs font-black text-purple-400 uppercase tracking-widest mb-2">Student ID</label>
+                <input 
+                  type="text" 
+                  value={student.id}
+                  onChange={(e) => { setStudent(s => ({...s, id: e.target.value})); setShowError(false); }}
+                  className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-purple-500 focus:bg-white outline-none transition-all font-bold text-lg" 
+                  placeholder="ID Number..."
+                />
+              </div>
+            </div>
+            {showError && <p className="mt-4 text-rose-500 font-bold text-sm animate-pulse">Please provide both Name and ID before finishing.</p>}
+          </section>
+        )}
+
+        {/* Questions */}
+        <div className="space-y-10">
+          {QUESTIONS.map((q, i) => {
+            const userResponse = responses[i];
+            const hasAnswered = !!userResponse;
+            const isCorrect = userResponse?.correct;
+            const typeClass = getQuestionColor(q.type);
+
+            return (
+              <div 
+                key={q.id}
+                className={`bg-white p-6 md:p-10 rounded-[2.5rem] border shadow-lg transition-all duration-500 relative overflow-hidden group
+                  ${hasAnswered ? (isCorrect ? 'border-emerald-500 bg-emerald-50/20' : 'border-rose-400 bg-rose-50/20') : `border-t-4 ${typeClass}`}`}
+              >
+                {/* Visual Accent */}
+                <div className={`absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 rounded-full blur-3xl opacity-20 ${q.type === 'mcq' ? 'bg-blue-400' : (q.type === 'tf' ? 'bg-purple-400' : 'bg-indigo-400')}`} />
+
+                <div className="flex justify-between items-start gap-4 mb-8 relative z-10">
+                   <div className="space-y-1">
+                      <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md ${q.type === 'mcq' ? 'bg-blue-100 text-blue-600' : (q.type === 'tf' ? 'bg-purple-100 text-purple-600' : 'bg-indigo-100 text-indigo-600')}`}>
+                        {q.type === 'mcq' ? 'Multiple Choice' : (q.type === 'tf' ? 'True / False' : 'Fill in Blank')}
+                      </span>
+                      <h3 className="text-xl font-bold text-slate-800 leading-tight">
+                        <span className="opacity-30 font-black mr-2">#{i + 1}</span>
+                        {q.q}
+                      </h3>
+                   </div>
+                  {hasAnswered && (
+                    <div className="flex-shrink-0 bg-white rounded-full p-1 shadow-md animate-in zoom-in duration-300">
+                      {isCorrect ? <CheckCircle2 className="text-emerald-500 w-8 h-8" /> : <XCircle className="text-rose-500 w-8 h-8" />}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-4 relative z-10">
+                  {q.type === 'mcq' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {q.options.map((opt, optIdx) => (
+                        <button
+                          key={optIdx}
+                          disabled={submitted}
+                          onClick={() => handleAnswer(i, optIdx)}
+                          className={`text-left p-5 rounded-2xl border-2 transition-all hover:scale-[1.01] flex items-center gap-4
+                            ${userResponse?.value == optIdx 
+                                ? (isCorrect ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-rose-600 border-rose-600 text-white')
+                                : 'bg-white border-slate-100 text-slate-600 hover:border-indigo-200'}`}
+                        >
+                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-black border transition-colors ${userResponse?.value == optIdx ? 'bg-white/20 border-white text-white' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
+                            {String.fromCharCode(65 + optIdx)}
+                          </span>
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {q.type === 'tf' && (
+                    <div className="flex flex-wrap gap-4">
+                      {['true', 'false'].map((val) => (
+                        <button
+                          key={val}
+                          disabled={submitted}
+                          onClick={() => handleAnswer(i, val)}
+                          className={`px-10 py-4 rounded-2xl border-2 capitalize transition-all font-black text-lg
+                            ${userResponse?.value === val 
+                                ? (isCorrect ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-rose-600 border-rose-600 text-white')
+                                : 'bg-white border-slate-100 text-slate-600 hover:border-purple-200'}`}
+                        >
+                          {val}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {q.type === 'fib' && (
+                    <div className="max-w-md">
+                      <input 
+                        type="text"
+                        disabled={submitted}
+                        placeholder="Type solution..."
+                        value={userResponse?.value || ''}
+                        onChange={(e) => handleAnswer(i, e.target.value)}
+                        className={`w-full px-6 py-4 bg-slate-50 border-2 rounded-2xl outline-none transition-all font-bold text-lg
+                          ${hasAnswered ? (isCorrect ? 'border-emerald-500' : 'border-rose-500') : 'border-slate-100 focus:border-indigo-500 focus:bg-white'}`}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Instant Feedback Feedback Explanation */}
+                {hasAnswered && (
+                  <div className={`mt-8 p-6 rounded-3xl text-white animate-in slide-in-from-top-4 duration-500 ${isCorrect ? 'bg-emerald-900' : 'bg-slate-900'}`}>
+                    <div className="flex items-start gap-4">
+                      <div className={`p-2 rounded-xl ${isCorrect ? 'bg-emerald-500/20' : 'bg-yellow-500/20'}`}>
+                        <AlertCircle className={`w-5 h-5 ${isCorrect ? 'text-emerald-400' : 'text-yellow-400'}`} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-black uppercase text-white/50 tracking-widest">Instant Feedback</span>
+                          <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${isCorrect ? 'bg-emerald-500' : 'bg-rose-500'}`}>
+                            {isCorrect ? 'Correct' : 'Incorrect'}
+                          </span>
+                        </div>
+                        {!isCorrect && (
+                          <p className="text-sm font-bold text-white mb-2">
+                            Correct Answer: <span className="text-yellow-400">
+                              {q.type === 'mcq' ? q.options[q.correct] : (q.type === 'tf' ? q.correct.toString().toUpperCase() : q.correct)}
+                            </span>
+                          </p>
+                        )}
+                        <p className="text-xs text-white/70 leading-relaxed font-medium italic">"{q.exp}"</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Submit Section */}
+        {!submitted && (
+          <div className="mt-16 bg-white rounded-[3rem] shadow-2xl p-12 text-center border-t-8 border-indigo-500 relative overflow-hidden group">
+            <div className="relative z-10">
+               <h3 className="text-3xl font-black text-slate-900 mb-2">Finish Quiz</h3>
+               <p className="text-slate-500 mb-10 max-w-xs mx-auto">Click below to finalize your results and generate your score report.</p>
+               <button 
+                 onClick={() => handleSubmit(false)}
+                 className="group relative inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-black py-6 px-20 rounded-3xl shadow-2xl transition-all transform hover:-translate-y-2 active:scale-95 text-xl overflow-hidden"
+               >
+                 SUBMIT FINAL ANSWERS
+               </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Decorative Background */}
+      <div className="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none opacity-40">
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-200 rounded-full blur-[150px]" />
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-200 rounded-full blur-[150px]" />
+      </div>
+    </div>
+  );
+}
